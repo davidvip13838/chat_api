@@ -59,4 +59,4 @@ curl -X POST http://localhost:3000/users \
 
 ## Need Help?
 
-Ask your instructor or work through the TODOs step by step!
+Feel free to reach out if you need any help!
