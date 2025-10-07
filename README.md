@@ -50,13 +50,6 @@ curl -X POST http://localhost:3000/users \
   -d '{"name":"Alice"}'
 ```
 
-## Pair Programming Tips
+## Good Luck!
 
-- **Driver:** Types the code
-- **Navigator:** Reviews, suggests, catches errors
-- **Switch roles** every 15-20 minutes
-- **Both test** by opening chat windows
-
-## Need Help?
-
-Feel free to reach out if you need any help!
+Have fun building your chat API! 🚀
