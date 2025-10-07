@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cs390 gc</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+      background: #f2f2f7;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      height: 700px;
+      max-height: calc(100vh - 40px);
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(180deg, #f9f9f9 0%, #f0f0f0 100%);
+      padding: 20px;
+      text-align: center;
+      border-bottom: 1px solid #d1d1d6;
+    }
+
+    .header h1 {
+      font-size: 17px;
+      font-weight: 600;
+      color: #000;
+      margin-bottom: 5px;
+    }
+
+    .header .user-status {
+      font-size: 13px;
+      color: #8e8e93;
+    }
+
+    .join-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      padding: 40px;
+      background: white;
+    }
+
+    .join-screen h2 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #000;
+      margin-bottom: 10px;
+    }
+
+    .join-screen p {
+      font-size: 15px;
+      color: #8e8e93;
+      margin-bottom: 30px;
+    }
+
+    .join-input {
+      width: 100%;
+      max-width: 300px;
+      padding: 14px;
+      border: 1px solid #d1d1d6;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      margin-bottom: 15px;
+      transition: border-color 0.2s;
+    }
+
+    .join-input:focus {
+      outline: none;
+      border-color: #007aff;
+    }
+
+    .join-button {
+      background: #007aff;
+      color: white;
+      border: none;
+      padding: 14px 40px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .join-button:hover {
+      background: #0051d5;
+    }
+
+    .join-button:active {
+      background: #004999;
+    }
+
+    .chat-screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .chat-screen.active {
+      display: flex;
+    }
+
+    .messages {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 20px;
+      background: white;
+      min-height: 0;
+      height: 0;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: #d1d1d6;
+      border-radius: 4px;
+    }
+
+    .message-wrapper {
+      display: flex;
+      margin-bottom: 15px;
+      align-items: flex-end;
+    }
+
+    .message-wrapper.me {
+      flex-direction: row-reverse;
+    }
+
+    .message-bubble {
+      max-width: 70%;
+      padding: 10px 15px;
+      border-radius: 18px;
+      position: relative;
+      word-wrap: break-word;
+    }
+
+    .message-wrapper.me .message-bubble {
+      background: #007aff;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-wrapper.other .message-bubble {
+      background: #e9e9eb;
+      color: #000;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message-author {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      opacity: 0.8;
+    }
+
+    .message-text {
+      font-size: 15px;
+      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+
+    .message-time {
+      font-size: 11px;
+      opacity: 0.6;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #8e8e93;
+      padding: 60px 20px;
+      font-size: 15px;
+    }
+
+    .input-area {
+      padding: 10px 15px;
+      background: #f9f9f9;
+      border-top: 1px solid #d1d1d6;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .message-input {
+      flex: 1;
+      padding: 10px 15px;
+      border: 1px solid #d1d1d6;
+      border-radius: 20px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: none;
+      min-height: 36px;
+      max-height: 100px;
+      transition: border-color 0.2s;
+    }
+
+    .message-input:focus {
+      outline: none;
+      border-color: #007aff;
+    }
+
+    .send-button {
+      background: #007aff;
+      color: white;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .send-button:hover {
+      background: #0051d5;
+    }
+
+    .send-button:active {
+      background: #004999;
+    }
+
+    .send-button:disabled {
+      background: #d1d1d6;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      padding: 10px 15px;
+      background: #f9f9f9;
+      border-top: 1px solid #d1d1d6;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .control-button {
+      background: white;
+      color: #007aff;
+      border: 1px solid #d1d1d6;
+      padding: 8px 16px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .control-button:hover {
+      background: #f0f0f0;
+    }
+
+    .control-button.active {
+      background: #007aff;
+      color: white;
+      border-color: #007aff;
+    }
+
+    .status-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: none;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
+
+    .status-indicator.success {
+      background: #34c759;
+      color: white;
+      display: block;
+    }
+
+    .status-indicator.error {
+      background: #ff3b30;
+      color: white;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="statusIndicator" class="status-indicator"></div>
+  
+  <div class="container">
+    <div class="header">
+      <h1 id="headerTitle">cs390 gc</h1>
+      <div class="user-status" id="userStatus">Tap to join the conversation</div>
+    </div>
+
+    <!-- Join Screen -->
+    <div class="join-screen" id="joinScreen">
+      <h2>👋 Welcome</h2>
+      <p>Enter your name to join the chat</p>
+      <input type="text" class="join-input" id="userName" placeholder="Your name" />
+      <button class="join-button" onclick="joinChat()">Join Chat</button>
+    </div>
+
+    <!-- Chat Screen -->
+    <div class="chat-screen" id="chatScreen">
+      <div class="messages" id="messages">
+        <div class="empty-state">No messages yet. Be the first!</div>
+      </div>
+      
+      <div class="input-area">
+        <textarea class="message-input" id="messageInput" placeholder="iMessage" rows="1"></textarea>
+        <button class="send-button" id="sendButton" onclick="sendMessage()">↑</button>
+      </div>
+      
+      <div class="controls">
+        <button class="control-button" onclick="fetchMessages()">Refresh</button>
+        <button class="control-button" id="autoRefreshBtn" onclick="toggleAutoRefresh()">Auto-Refresh</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000'; // Students test their own server
+    let currentUser = null;
+    let refreshInterval = null;
+
+    // Enter key to join
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('userName').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') joinChat();
+      });
+      
+      document.getElementById('messageInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+    });
+
+    async function joinChat() {
+      const name = document.getElementById('userName').value.trim();
+      
+      if (!name) {
+        showStatus('Please enter a name', 'error');
+        return;
+      }
+
+      try {
+        const resp = await fetch(`${API}/users`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ name })
+        });
+
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        currentUser = await resp.json();
+        
+        // Switch to chat screen
+        document.getElementById('joinScreen').style.display = 'none';
+        document.getElementById('chatScreen').classList.add('active');
+        document.getElementById('userStatus').textContent = `Signed in as ${currentUser.name}`;
+        
+        showStatus(`Welcome, ${currentUser.name}!`, 'success');
+        
+        // Start fetching messages
+        fetchMessages();
+        startAutoRefresh();
+      } catch (error) {
+        showStatus(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    async function sendMessage() {
+      const text = document.getElementById('messageInput').value.trim();
+
+      if (!currentUser) {
+        showStatus('Please join the chat first!', 'error');
+        return;
+      }
+
+      if (!text) {
+        return;
+      }
+
+      try {
+        const resp = await fetch(`${API}/messages`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ userId: currentUser.id, text })
+        });
+
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        await resp.json();
+        
+        // Clear the textarea
+        document.getElementById('messageInput').value = '';
+        document.getElementById('messageInput').style.height = 'auto';
+        
+        // Immediately fetch messages to show the new one
+        fetchMessages();
+      } catch (error) {
+        showStatus(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    async function fetchMessages() {
+      try {
+        const resp = await fetch(`${API}/messages`);
+        
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const messages = await resp.json();
+        displayMessages(messages);
+      } catch (error) {
+        const messagesEl = document.getElementById('messages');
+        messagesEl.innerHTML = `<div class="empty-state" style="color: #ff3b30;">Error loading messages: ${error.message}</div>`;
+      }
+    }
+
+    function displayMessages(messages) {
+      const messagesEl = document.getElementById('messages');
+      
+      if (messages.length === 0) {
+        messagesEl.innerHTML = '<div class="empty-state">No messages yet. Be the first!</div>';
+        return;
+      }
+
+      messagesEl.innerHTML = messages.map(msg => {
+        const isMe = currentUser && msg.userId === currentUser.id;
+        return `
+          <div class="message-wrapper ${isMe ? 'me' : 'other'}">
+            <div class="message-bubble">
+              ${!isMe ? `<div class="message-author">${escapeHtml(msg.name)}</div>` : ''}
+              <div class="message-text">${escapeHtml(msg.text)}</div>
+              <div class="message-time">${formatTime(msg.time)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      // Scroll to bottom
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function toggleAutoRefresh() {
+      const btn = document.getElementById('autoRefreshBtn');
+      if (refreshInterval) {
+        stopAutoRefresh();
+        btn.classList.remove('active');
+      } else {
+        startAutoRefresh();
+        btn.classList.add('active');
+      }
+    }
+
+    function startAutoRefresh() {
+      if (refreshInterval) return;
+      fetchMessages();
+      refreshInterval = setInterval(fetchMessages, 3000);
+      const btn = document.getElementById('autoRefreshBtn');
+      btn.classList.add('active');
+    }
+
+    function stopAutoRefresh() {
+      if (refreshInterval) {
+        clearInterval(refreshInterval);
+        refreshInterval = null;
+      }
+    }
+
+    function showStatus(message, type) {
+      const indicator = document.getElementById('statusIndicator');
+      indicator.textContent = message;
+      indicator.className = `status-indicator ${type}`;
+      
+      setTimeout(() => {
+        indicator.className = 'status-indicator';
+      }, 3000);
+    }
+
+    function formatTime(isoString) {
+      const date = new Date(isoString);
+      const now = new Date();
+      const diff = now - date;
+      
+      // Less than a minute
+      if (diff < 60000) return 'Just now';
+      
+      // Less than an hour
+      if (diff < 3600000) {
+        const mins = Math.floor(diff / 60000);
+        return `${mins}m ago`;
+      }
+      
+      // Today
+      if (date.toDateString() === now.toDateString()) {
+        return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      }
+      
+      // This week
+      if (diff < 604800000) {
+        return date.toLocaleDateString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+      }
+      
+      // Older
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Auto-resize textarea
+    document.addEventListener('DOMContentLoaded', () => {
+      const textarea = document.getElementById('messageInput');
+      textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+      });
+    });
+
+    // Clean up interval on page unload
+    window.addEventListener('beforeunload', stopAutoRefresh);
+  </script>
+</body>
+</html>
+
