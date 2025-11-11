@@ -26,13 +26,13 @@ app.post('/users', (req, res) => {
   }
 
   // TODO: Generate a unique ID using uuidv4()
-  const id = // YOUR CODE HERE
+  const id = uuidv4();
 
   // TODO: Create a user object with id and name
-  const user = // YOUR CODE HERE
+  const user = { id, name };
 
   // TODO: Add the user to the users array
-  // YOUR CODE HERE
+  users.push(user);
 
   // TODO: Return status 201 with the user object
   return res.status(201).json(user);
@@ -43,31 +43,34 @@ app.post('/users', (req, res) => {
 // ============================================================================
 app.post('/messages', (req, res) => {
   // TODO: Get userId and text from req.body
-  const { userId, text } = // YOUR CODE HERE
+  const { userId, text } = req.body;
 
   // TODO: Validate that both userId and text are provided
   // If not, return status 400 with error: { error: "userId and text are required" }
-  // YOUR CODE HERE
+  if (!userId || !text) {
+    return res.status(400).json({ error: "userId and text are required" });
+  }
 
   // TODO: Find the user with the given userId in the users array
   // Hint: Use users.find(...)
-  const user = // YOUR CODE HERE
+  const user = users.find(user => user.id === userId);
+  if (!user) {
+    return res.status(404).json({ error: "User not found" });
+  }
 
-  // TODO: If user is not found, return status 404 with error: { error: "User not found" }
-  // YOUR CODE HERE
 
   // TODO: Create a message object with:
   //   - userId
   //   - name (from the user object)
   //   - text
   //   - time (use new Date().toISOString())
-  const msg = // YOUR CODE HERE
+  const msg = { userId, name: user.name, text, time: new Date().toISOString() };
 
   // TODO: Add the message to the messages array
-  // YOUR CODE HERE
+  messages.push(msg);
 
   // TODO: Return status 201 with the message object
-  // YOUR CODE HERE
+  return res.status(201).json(msg);
 });
 
 // ============================================================================
@@ -75,7 +78,7 @@ app.post('/messages', (req, res) => {
 // ============================================================================
 app.get('/messages', (req, res) => {
   // TODO: Return the messages array as JSON
-  // YOUR CODE HERE
+  return res.json(messages);
 });
 
 // ============================================================================
